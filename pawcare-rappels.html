@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paw Care Rappels</title>
+<style>
+:root{--c:#17a9c6;--d:#0b5c6e;--bg:#f1f8fa;--fg:#10262c;--card:#fff;--line:#cfe3e8;--late:#b42318;--soon:#9a6700}
+*{box-sizing:border-box}
+body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{background:var(--d);color:#fff;padding:14px 16px;font-weight:700;font-size:19px}
+main{max-width:640px;margin:auto;padding:12px 16px 90px}
+h2{font-size:16px;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.late{color:var(--late);font-weight:700}.soon{color:var(--soon);font-weight:700}
+label{display:block;font-size:14px;margin:8px 0 3px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+input[type=checkbox]{width:auto;margin-right:6px}
+button,.btn{display:inline-block;border:0;border-radius:8px;padding:10px 12px;background:var(--d);color:#fff;font:inherit;text-decoration:none;margin:8px 6px 0 0;cursor:pointer}
+.wa{background:#128c4a}.alt{background:#e2eff2;color:var(--fg)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line)}
+nav button{flex:1;margin:0;border-radius:0;background:#fff;color:var(--fg);padding:16px 4px}
+nav button.on{background:var(--c);color:#06242b;font-weight:700}
+small{color:#50676e}
+body{font-family:Inter,system-ui,sans-serif;background:#f5f9fa}
+header{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#08404d,#0f8aa3);padding:18px 20px;letter-spacing:.02em}
+header svg{width:30px;height:30px;color:#8be5f5}
+header small{display:block;color:#cdeef4;font-weight:400;font-size:12px}
+h2{color:#08404d;font-size:17px}
+.card{border-color:#e1ecef;border-radius:16px;padding:16px;box-shadow:0 6px 18px #08404d0d;line-height:1.6}
+.late,.soon{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;margin-bottom:6px}
+.late{background:#fdecea}.soon{background:#fff4d6}
+input,select{border-color:#cfdfe4;border-radius:12px;padding:12px}
+input:focus,select:focus{outline:2px solid #14a3bf}
+button,.btn{border-radius:12px;padding:11px 16px;font-weight:600;font-size:15px}
+nav{box-shadow:0 -4px 16px #08404d14;border:0;padding-bottom:env(safe-area-inset-bottom)}
+nav button{font-size:14px}
+nav button.on{background:#e3f5f9;color:#08404d;box-shadow:inset 0 3px #14a3bf}
+</style>
+</head>
+<body>
+<header><svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><ellipse cx="13" cy="28" rx="6" ry="8"/><ellipse cx="25" cy="14" rx="6" ry="8.5"/><ellipse cx="41" cy="14" rx="6" ry="8.5"/><ellipse cx="53" cy="28" rx="6" ry="8"/><path d="M33 30c9 0 18 13 17 20-1 8-10 5-17 5s-16 3-17-5c-1-7 8-20 17-20z"/></svg><div>PAW CARE<small>Vaccinations et rappels</small></div></header>
+<main id="m"></main>
+<nav>
+<button data-v="due">Rappels</button><button data-v="clients">Clients</button><button data-v="add">Ajouter</button><button data-v="save">Sauvegarde</button>
+</nav>
+<input type="file" id="file" accept=".json" hidden>
+<script>
+const KEY='pawcare-v1';
+let db={animals:[]},view='due',edit=null,storageOk=true;
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){storageOk=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){storageOk=false;alert("Enregistrement impossible sur ce navigateur. Exportez une sauvegarde.")}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const days=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
+const fr=d=>d?d.split('-').reverse().join('/'):'';
+function intl(p){let n=String(p).replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.startsWith('0'))n='213'+n.slice(1);return n}
+function msg(a,v){return a.lang==='ar'
+?`السلام عليكم ${a.owner}، العيادة البيطرية Paw Care تذكّركم بموعد لقاح ${v.name} الخاص بـ ${a.pet} بتاريخ ${fr(v.next)}. للحجز: 0660259760`
+:`Bonjour ${a.owner}, le cabinet vétérinaire Paw Care vous rappelle le vaccin ${v.name} de ${a.pet}, prévu le ${fr(v.next)}. Pour prendre rendez-vous : 0660 25 97 60.`}
+function reminder(a,v){const n=days(v.next);
+const t=n<0?`<span class="late">En retard de ${-n} j</span>`:n===0?`<span class="late">Aujourd'hui</span>`:`<span class="soon">Dans ${n} j</span>`;
+return `<div class="card">${t}<br><b>${esc(a.pet)}</b> (${esc(a.species)}) : ${esc(v.name)}, ${fr(v.next)}<br><small>${esc(a.owner)}, ${esc(a.phone)}</small><br>
+${a.consent?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg(a,v))}">Envoyer sur WhatsApp</a>`:'<small>Pas d’accord WhatsApp : appeler le client.</small><br>'}
+<button class="alt" data-sent="${a.id}|${v.id}">${v.sent?'Envoyé le '+fr(v.sent):'Marquer envoyé'}</button></div>`}
+function render(){
+document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.v===view?'on':'');
+let h=storageOk?'':'<div class="card late">Ce navigateur ne garde pas les données.</div>';
+if(view==='due'){
+const l=db.animals.flatMap(a=>a.vaccines.filter(v=>v.next&&!v.done&&days(v.next)<=30).map(v=>[a,v])).sort((x,y)=>x[1].next.localeCompare(y[1].next));
+h+='<h2>En retard et dans les 30 jours</h2>'+(l.map(x=>reminder(...x)).join('')||'<div class="card">Aucun rappel. Ajoutez un animal avec la date de son prochain vaccin.</div>');
+}else if(view==='clients'){
+h+='<label>Rechercher</label><input id="q" placeholder="Nom, animal ou téléphone"><div id="list"></div>';
+}else if(view==='add'){
+const a=db.animals.find(x=>x.id===edit)||{};
+h+=`<h2>${a.id?'Modifier '+esc(a.pet):'Nouvel animal'}</h2><form id="f" class="card">
+<label>Propriétaire</label><input name="owner" required value="${esc(a.owner)}">
+<label>Téléphone</label><input name="phone" type="tel" required value="${esc(a.phone)}">
+<label>Animal</label><input name="pet" required value="${esc(a.pet)}">
+<label>Espèce</label><select name="species">${['Chat','Chien','Autre'].map(s=>`<option ${a.species===s?'selected':''}>${s}</option>`).join('')}</select>
+<label>Langue du message</label><select name="lang"><option value="fr">Français</option><option value="ar" ${a.lang==='ar'?'selected':''}>العربية</option></select>
+<label><input type="checkbox" name="consent" ${a.consent?'checked':''}>Le client accepte les rappels WhatsApp</label>
+<button>Enregistrer</button></form>`;
+if(a.id){h+=`<h2>Vaccins</h2>${a.vaccines.map(v=>`<div class="card"><b>${esc(v.name)}</b><br>Fait : ${fr(v.date)||'non noté'}<br>Prochain : ${fr(v.next)||'non prévu'}${v.done?' (rappel clos)':''}<br>${v.done||!v.next?'':`<button class="alt" data-done="${v.id}">Clore ce rappel</button>`}<button class="alt" data-delv="${v.id}">Supprimer</button></div>`).join('')}
+<form id="fv" class="card"><label>Vaccin</label><input name="name" required><label>Date de l'injection</label><input type="date" name="date" value="${today()}">
+<label>Prochain rappel (date fixée par le vétérinaire)</label><input type="date" name="next" required><button>Ajouter le vaccin</button></form>
+<button class="alt" data-dela="${a.id}">Supprimer cet animal</button>`}
+}else{
+h+=`<h2>Sauvegarde</h2><div class="card">Les données restent dans ce navigateur, sur ce téléphone. Elles ne sont pas partagées avec d'autres appareils. Exportez une copie chaque semaine.<br>
+<button id="exp">Exporter</button><button class="alt" id="imp">Importer</button></div>`}
+$('#m').innerHTML=h;
+if(view==='clients'){$('#q').oninput=list;list()}
+}
+function list(){const q=$('#q').value.toLowerCase();
+$('#list').innerHTML=db.animals.filter(a=>(a.owner+a.pet+a.phone).toLowerCase().includes(q)).map(a=>`<div class="card"><b>${esc(a.pet)}</b> (${esc(a.species)})<br>${esc(a.owner)}, ${esc(a.phone)}<br><button data-open="${a.id}">Ouvrir</button></div>`).join('')||'<div class="card">Aucun animal trouvé.</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=db.animals.find(x=>x.id===edit);
+if(d.v){view=d.v;edit=null}
+else if(d.open){edit=d.open;view='add'}
+else if(d.sent){const[i,j]=d.sent.split('|');db.animals.find(x=>x.id===i).vaccines.find(v=>v.id===j).sent=today();save()}
+else if(d.done){a.vaccines.find(v=>v.id===d.done).done=true;save()}
+else if(d.delv){if(!confirm('Supprimer ce vaccin ?'))return;a.vaccines=a.vaccines.filter(v=>v.id!==d.delv);save()}
+else if(d.dela){if(!confirm('Supprimer cet animal et ses vaccins ?'))return;db.animals=db.animals.filter(x=>x.id!==d.dela);edit=null;view='clients';save()}
+else if(b.id==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));l.download='pawcare-sauvegarde-'+today()+'.json';l.click();return}
+else if(b.id==='imp'){$('#file').click();return}
+else return;
+render()});
+document.addEventListener('submit',e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));
+if(e.target.id==='f'){o.consent=!!o.consent;const a=db.animals.find(x=>x.id===edit);if(a)Object.assign(a,o);else{o.id=edit=String(Date.now());o.vaccines=[];db.animals.push(o)}}
+else{o.id=String(Date.now());const a=db.animals.find(x=>x.id===edit);a.vaccines.filter(v=>v.name.trim().toLowerCase()===o.name.trim().toLowerCase()).forEach(v=>v.done=true);a.vaccines.push(o)}
+save();render()});
+$('#file').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.animals)||!x.animals.every(a=>Array.isArray(a.vaccines)&&/^\d+$/.test(a.id)&&a.vaccines.every(v=>/^\d+$/.test(v.id))))throw 0;
+if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){db=x;save();render()}}catch(_){alert('Fichier de sauvegarde non valide.')}e.target.value=''};
+render();
+</script>
+</body>
+</html>
